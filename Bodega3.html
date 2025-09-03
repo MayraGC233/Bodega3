@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestión de Pedidos - Materiales El Topollo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-6 font-sans">
+
+  <header class="text-center mb-8">
+    <h1 class="text-3xl font-bold text-red-700">🚚 Materiales el Topollo</h1>
+    <p class="italic text-gray-600">“Al servicio en la construcción de su hogar”</p>
+  </header>
+
+  <!-- FORMULARIO -->
+  <form id="pedidoForm" class="bg-white p-6 rounded shadow-md space-y-4 max-w-4xl mx-auto">
+    <div class="grid grid-cols-2 gap-4">
+      <div>
+        <label class="block font-semibold">📦 Número de Pedido</label>
+        <input type="text" id="numeroPedido" class="border p-2 rounded w-full" required />
+      </div>
+      <div>
+        <label class="block font-semibold">👤 Nombre del Cliente</label>
+        <input type="text" id="cliente" class="border p-2 rounded w-full" required />
+      </div>
+      <div>
+        <label class="block font-semibold">🧑‍💼 Nombre del Vendedor</label>
+        <input type="text" id="vendedor" class="border p-2 rounded w-full" required />
+      </div>
+      <div>
+        <label class="block font-semibold">🚚 Nombre del Chofer</label>
+        <input type="text" id="chofer" class="border p-2 rounded w-full" />
+      </div>
+      <div>
+        <label class="block font-semibold">📋 Estado del Pedido</label>
+        <select id="estado" class="border p-2 rounded w-full" required>
+          <option value="">Seleccione estado</option>
+          <option value="en espera">⏳ En espera</option>
+          <option value="cargando">📦 Cargando</option>
+          <option value="en ruta">🚛 En ruta</option>
+          <option value="entregado">✅ Entregado</option>
+          <option value="sin receptor">🚫 Sin receptor</option>
+        </select>
+      </div>
+      <div id="tiempoEstimadoDiv" class="hidden">
+        <label class="block font-semibold">⏰ Tiempo Estimado de Entrega</label>
+        <input type="text" id="tiempoEstimado" class="border p-2 rounded w-full" />
+      </div>
+      <div>
+        <label class="block font-semibold">🏭 Hora de Salida de Bodega</label>
+        <input type="time" id="horaSalida" class="border p-2 rounded w-full" />
+      </div>
+      <div>
+        <label class="block font-semibold">📍 Hora de Entrega</label>
+        <input type="time" id="horaEntrega" class="border p-2 rounded w-full" />
+      </div>
+      <div>
+        <label class="block font-semibold">📑 Factura/Nota</label>
+        <select id="factura" class="border p-2 rounded w-full" required>
+          <option value="">Seleccione opción</option>
+          <option value="firma">✍️ Firma</option>
+          <option value="cobro">💵 Cobro</option>
+        </select>
+      </div>
+      <div class="col-span-2">
+        <label class="block font-semibold">📬 Nombre de quien Recibe</label>
+        <input type="text" id="recibe" class="border p-2 rounded w-full" />
+      </div>
+    </div>
+    <button type="submit" class="bg-red-600 text-white px-6 py-2 rounded hover:bg-red-700">Guardar Pedido</button>
+  </form>
+
+  <!-- MENSAJE ALERTA -->
+  <div id="notificacion" class="hidden text-red-700 text-center mt-4 font-semibold"></div>
+
+  <!-- TABLA RESUMEN -->
+  <section class="mt-10 max-w-7xl mx-auto">
+    <h2 class="text-xl font-bold mb-4">📄 Pedidos Registrados</h2>
+    <table class="min-w-full bg-white border rounded shadow text-sm">
+      <thead class="bg-gray-200">
+        <tr>
+          <th class="p-2 border">Pedido</th>
+          <th class="p-2 border">Cliente</th>
+          <th class="p-2 border">Vendedor</th>
+          <th class="p-2 border">Estado</th>
+          <th class="p-2 border">Chofer</th>
+          <th class="p-2 border">Salida</th>
+          <th class="p-2 border">Entrega</th>
+          <th class="p-2 border">Factura/Nota</th>
+          <th class="p-2 border">Recibe</th>
+        </tr>
+      </thead>
+      <tbody id="tablaPedidos"></tbody>
+    </table>
+  </section>
+
+  <!-- SCRIPT -->
+  <script>
+    const form = document.getElementById('pedidoForm');
+    const tablaPedidos = document.getElementById('tablaPedidos');
+    const estado = document.getElementById('estado');
+    const tiempoEstimadoDiv = document.getElementById('tiempoEstimadoDiv');
+    const notificacion = document.getElementById('notificacion');
+
+    // ✅ URL de tu Google Apps Script ya integrada
+    const scriptURL = "https://script.google.com/macros/s/AKfycbw_aWuXA933X6IK4mHQEAKSnBnRFZeevHQiU5cKArOP75_2_X9Hgxs7tcOnKiWPM272ng/exec";
+
+    // Mostrar campo de tiempo estimado si el estado es "en espera"
+    estado.addEventListener('change', () => {
+      tiempoEstimadoDiv.classList.toggle('hidden', estado.value !== 'en espera');
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const pedido = {
+        numero: document.getElementById('numeroPedido').value.trim(),
+        cliente: document.getElementById('cliente').value.trim(),
+        vendedor: document.getElementById('vendedor').value.trim(),
+        chofer: document.getElementById('chofer').value.trim(),
+        estado: document.getElementById('estado').value,
+        salida: document.getElementById('horaSalida').value,
+        entrega: document.getElementById('horaEntrega').value,
+        factura: document.getElementById('factura').value,
+        recibe: document.getElementById('recibe').value.trim(),
+        tiempoEstimado: document.getElementById('tiempoEstimado').value.trim()
+      };
+
+      if (!pedido.numero || !pedido.cliente || !pedido.vendedor || !pedido.estado || !pedido.factura) {
+        alert("⚠️ Por favor complete todos los campos obligatorios.");
+        return;
+      }
+
+      // Notificación si no hay receptor
+      if (pedido.estado === 'sin receptor') {
+        notificacion.classList.remove('hidden');
+        notificacion.textContent = `⚠️ No hay quien reciba el pedido #${pedido.numero}. Contacta al vendedor ${pedido.vendedor} vía WhatsApp.`;
+      } else {
+        notificacion.classList.add('hidden');
+      }
+
+      // Enviar a Google Sheets vía App Script
+      try {
+        const response = await fetch(scriptURL, {
+          method: 'POST',
+          body: JSON.stringify(pedido),
+          headers: { "Content-Type": "application/json" }
+        });
+        const result = await response.json();
+        if (result.result === "success") {
+          agregarFila(pedido);
+          form.reset();
+          tiempoEstimadoDiv.classList.add('hidden');
+        } else {
+          alert("❌ Error al guardar en Google Sheets: " + result.message);
+        }
+      } catch (error) {
+        alert("⚠️ No se pudo conectar con el servidor.");
+        console.error(error);
+      }
+    });
+
+    // Mostrar fila en la tabla
+    function agregarFila(data) {
+      tablaPedidos.innerHTML += `
+        <tr class="text-center">
+          <td class="border p-1">${data.numero}</td>
+          <td class="border p-1">${data.cliente}</td>
+          <td class="border p-1">${data.vendedor}</td>
+          <td class="border p-1">${data.estado}</td>
+          <td class="border p-1">${data.chofer}</td>
+          <td class="border p-1">${data.salida}</td>
+          <td class="border p-1">${data.entrega}</td>
+          <td class="border p-1">${data.factura}</td>
+          <td class="border p-1">${data.recibe || '—'}</td>
+        </tr>
+        ${data.tiempoEstimado ? `<tr><td colspan="9" class="text-xs text-gray-500 italic border-b">⏰ Estimado: ${data.tiempoEstimado}</td></tr>` : ""}
+      `;
+    }
+  </script>
+</body>
+</html>
